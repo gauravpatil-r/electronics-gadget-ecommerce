@@ -1,0 +1,170 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Process Refund | Electronics Gadget{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+
+                    <h2 class="fw-bold mb-3">Process Refund</h2>
+
+                    <p class="text-muted">
+                        Order: {{ payment.order.order_number }}
+                    </p>
+
+                    <p>
+                        <strong>Payment Amount:</strong>
+                        ₹{{ payment.amount }}
+                    </p>
+
+                    <p>
+                        <strong>Payment Status:</strong>
+                        {{ payment.status }}
+                    </p>
+
+                    <form method="POST"
+                          action="{% url 'payments:process_refund' payment.id %}"
+                          id="refundForm">
+
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Refund Amount
+                            </label>
+
+                            <input
+                                type="number"
+                                name="amount"
+                                class="form-control"
+                                min="0.01"
+                                step="0.01"
+                                max="{{ payment.amount }}"
+                                required
+                            >
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Refund Reason
+                            </label>
+
+                            <textarea
+                                name="notes"
+                                class="form-control"
+                                rows="3"
+                                placeholder="Enter refund reason"
+                            ></textarea>
+                        </div>
+
+                        <input
+                            type="hidden"
+                            name="idempotency_key"
+                            id="idempotencyKey"
+                        >
+
+                        <button
+                            type="submit"
+                            class="btn btn-primary w-100"
+                            id="refundButton"
+                        >
+                            Submit Refund
+                        </button>
+
+                    </form>
+
+                    <div id="refundMessage" class="mt-3"></div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const form = document.getElementById('refundForm');
+    const keyInput = document.getElementById('idempotencyKey');
+    const button = document.getElementById('refundButton');
+    const message = document.getElementById('refundMessage');
+
+    let currentKey = null;
+
+    form.addEventListener('submit', async function (event) {
+
+        event.preventDefault();
+
+        if (!currentKey) {
+            currentKey = crypto.randomUUID();
+        }
+
+        keyInput.value = currentKey;
+
+        button.disabled = true;
+        button.textContent = 'Processing...';
+
+        message.innerHTML = '';
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+
+                message.innerHTML =
+                    `<div class="alert alert-success">
+                        ${data.message}<br>
+                        Refund ID: ${data.refund_id}
+                    </div>`;
+
+                currentKey = null;
+                form.reset();
+
+            } else {
+
+                message.innerHTML =
+                    `<div class="alert alert-danger">
+                        ${data.error || 'Refund request failed.'}
+                        <br>You can retry using the same key.
+                    </div>`;
+
+            }
+
+        } catch (error) {
+
+            message.innerHTML =
+                `<div class="alert alert-danger">
+                    Network error. Retry using the same key.
+                </div>`;
+
+        } finally {
+
+            button.disabled = false;
+            button.textContent = 'Submit Refund';
+
+        }
+
+    });
+
+});
+
+</script>
+
+{% endblock %}

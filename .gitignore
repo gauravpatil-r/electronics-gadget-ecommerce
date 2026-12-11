@@ -1,8 +1,27 @@
-.venv/
+
+# Python
 __pycache__/
 *.py[cod]
-.env
+*.pyo
+
+# Virtual environment
+.venv/
+venv/
+
+# Django
 db.sqlite3
 media/
 staticfiles/
+*.log
+
+# Environment variables and secrets
+.env
+.env.*
+
+# IDE
 .vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

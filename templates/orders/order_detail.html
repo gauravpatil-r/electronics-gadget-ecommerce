@@ -1,0 +1,391 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Order Details | Electronics Gadget{% endblock %}
+
+{% block content %}
+
+<div class="container my-5">
+
+    <div class="card shadow-sm border-0 p-4">
+
+        <h2 class="fw-bold">Order Details</h2>
+
+        <p>
+            <strong>Order Number:</strong>
+            {{ order.order_number }}
+        </p>
+
+        <p>
+            <strong>Order Date:</strong>
+            {{ order.created_at|date:"d M Y, h:i A" }}
+        </p>
+
+        <p>
+            <strong>Order Status:</strong>
+            {{ order.get_status_display }}
+            {% if order.status == 'PENDING' %}
+                <form
+                    method="POST"
+                    action="{% url 'orders:cancel_order' order.order_number %}"
+                    onsubmit="return confirm('Are you sure you want to cancel this order?');"
+                    class="my-3"
+                >
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger">
+                        Cancel Order
+                    </button>
+                </form>
+            {% endif %}
+        </p>
+
+        <hr>
+
+        <!-- Products -->
+        <h5>Products</h5>
+
+        <div class="table-responsive">
+
+            <table class="table">
+
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Price</th>
+                        <th>Quantity</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in order.items.all %}
+
+                        <tr>
+                            <td>{{ item.product_name }}</td>
+                            <td>{{ item.product_sku }}</td>
+                            <td>₹{{ item.unit_price }}</td>
+                            <td>{{ item.quantity }}</td>
+                            <td>₹{{ item.line_total }}</td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <hr>
+
+        <!-- Shipping Address -->
+        <h5>Shipping Address</h5>
+
+        <p>
+            {{ order.shipping_address_snapshot.full_name }}<br>
+            {{ order.shipping_address_snapshot.phone_number }}<br>
+            {{ order.shipping_address_snapshot.address_line1 }}<br>
+
+            {% if order.shipping_address_snapshot.address_line2 %}
+                {{ order.shipping_address_snapshot.address_line2 }}<br>
+            {% endif %}
+
+            {{ order.shipping_address_snapshot.city }},
+            {{ order.shipping_address_snapshot.state }} -
+            {{ order.shipping_address_snapshot.postal_code }}<br>
+
+            {{ order.shipping_address_snapshot.country }}
+        </p>
+
+        <hr>
+
+        <!-- Order Summary -->
+        <div class="ms-auto" style="max-width: 300px;">
+
+            <div class="d-flex justify-content-between">
+                <span>Subtotal</span>
+                <strong>₹{{ order.subtotal }}</strong>
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <span>Shipping</span>
+                <strong>₹{{ order.shipping_charge }}</strong>
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <span>Discount</span>
+                <strong>₹{{ order.discount_amount }}</strong>
+            </div>
+
+            <hr>
+
+            <div class="d-flex justify-content-between">
+                <strong>Grand Total</strong>
+
+                <strong class="text-success">
+                    ₹{{ order.total_amount }}
+                </strong>
+            </div>
+
+        </div>
+
+        <hr>
+
+        <!-- Payment Information -->
+        <h5 class="fw-bold">Payment Information</h5>
+
+        {% for payment in payments %}
+
+            <div class="border rounded p-3 mb-3">
+
+                <p>
+                    <strong>Payment Method:</strong>
+                    {{ payment.get_payment_method_display }}
+                </p>
+
+                <p>
+                    <strong>Payment Amount:</strong>
+                    ₹{{ payment.amount }}
+                </p>
+
+                <p>
+                    <strong>Payment Status:</strong>
+
+                    {% if payment.status == 'SUCCESS' %}
+
+                        <span class="badge bg-success">
+                            {{ payment.get_status_display }}
+                        </span>
+
+                    {% elif payment.status == 'PENDING' %}
+
+                        <span class="badge bg-warning text-dark">
+                            {{ payment.get_status_display }}
+                        </span>
+
+                    {% elif payment.status == 'FAILED' %}
+
+                        <span class="badge bg-danger">
+                            {{ payment.get_status_display }}
+                        </span>
+
+                    {% elif payment.status == 'REFUNDED' %}
+
+                        <span class="badge bg-info text-dark">
+                            {{ payment.get_status_display }}
+                        </span>
+
+                    {% endif %}
+
+                </p>
+
+                {% if payment.transaction_id %}
+                    <p>
+                        <strong>Transaction ID:</strong>
+                        {{ payment.transaction_id }}
+                    </p>
+                {% endif %}
+
+                <!-- Razorpay Pay Now Button -->
+                {% if payment.payment_method == 'RAZORPAY' and payment.status == 'PENDING' %}
+
+                    <button
+                        type="button"
+                        class="btn btn-warning btn-lg w-100 razorpay-pay-button"
+                        data-payment-id="{{ payment.id }}"
+                        data-create-url="{% url 'payments:create_payment_order' payment.id %}"
+                        data-verify-url="{% url 'payments:verify_payment' payment.id %}"
+                        data-order-url="{% url 'orders:order_detail' order.order_number %}"
+                    >
+                        <i class="bi bi-shield-lock"></i>
+                        Pay Now ₹{{ payment.amount }}
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+        {% empty %}
+
+            <p>No payment information available.</p>
+
+        {% endfor %}
+
+        <a
+            href="{% url 'orders:order_history' %}"
+            class="btn btn-outline-dark mt-4"
+        >
+            Back to My Orders
+        </a>
+
+    </div>
+
+</div>
+
+
+<!-- Razorpay Checkout JavaScript -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const payButtons = document.querySelectorAll(
+        '.razorpay-pay-button'
+    );
+
+    // Get CSRF token from Django form
+    const csrfInput = document.querySelector(
+        '[name=csrfmiddlewaretoken]'
+    );
+
+    const csrfToken = csrfInput ? csrfInput.value : null;
+
+    payButtons.forEach(function (button) {
+
+        button.addEventListener('click', async function () {
+
+            if (!csrfToken) {
+                alert('Security token missing. Refresh the page and try again.');
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'Please wait...';
+
+            try {
+
+                // Step 1: Create Razorpay order
+                const createResponse = await fetch(
+                    button.dataset.createUrl,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'Content-Type': 'application/json'
+                        },
+                        credentials: 'same-origin'
+                    }
+                );
+
+                const orderData = await createResponse.json();
+
+                if (!createResponse.ok) {
+                    throw new Error(
+                        orderData.error || 'Unable to create payment order.'
+                    );
+                }
+
+                // Step 2: Configure Razorpay Checkout
+                const options = {
+
+                    key: orderData.key_id,
+
+                    amount: orderData.amount,
+
+                    currency: orderData.currency,
+
+                    name: 'Electronics Gadget',
+
+                    description: 'Payment for ' + orderData.order_number,
+
+                    order_id: orderData.gateway_order_id,
+
+                    handler: async function (response) {
+
+                        try {
+
+                            // Step 3: Verify payment on Django backend
+                            const verifyResponse = await fetch(
+                                button.dataset.verifyUrl,
+                                {
+                                    method: 'POST',
+
+                                    headers: {
+                                        'X-CSRFToken': csrfToken,
+                                        'Content-Type': 'application/x-www-form-urlencoded'
+                                    },
+
+                                    credentials: 'same-origin',
+
+                                    body: new URLSearchParams({
+                                        razorpay_order_id: response.razorpay_order_id,
+                                        razorpay_payment_id: response.razorpay_payment_id,
+                                        razorpay_signature: response.razorpay_signature
+                                    })
+                                }
+                            );
+
+                            const verifyData = await verifyResponse.json();
+
+                            if (!verifyResponse.ok) {
+                                throw new Error(
+                                    verifyData.error || 'Payment verification failed.'
+                                );
+                            }
+
+                            alert('Payment successful! Your order is confirmed.');
+
+                            window.location.href = button.dataset.orderUrl;
+
+                        } catch (error) {
+
+                            alert(error.message);
+
+                            button.disabled = false;
+                            button.textContent = 'Try Payment Again';
+
+                        }
+
+                    },
+
+                    modal: {
+                        ondismiss: function () {
+                            button.disabled = false;
+                            button.textContent = 'Pay Now';
+                        }
+                    },
+
+                    theme: {
+                        color: '#ffc107'
+                    }
+
+                };
+
+                // Step 4: Open Razorpay Checkout
+                const razorpay = new Razorpay(options);
+
+                razorpay.on('payment.failed', function (response) {
+
+                    alert(
+                        response.error.description ||
+                        'Payment failed. Please try again.'
+                    );
+
+                    button.disabled = false;
+                    button.textContent = 'Try Payment Again';
+
+                });
+
+                razorpay.open();
+
+            } catch (error) {
+
+                alert(error.message);
+
+                button.disabled = false;
+                button.textContent = 'Pay Now';
+
+            }
+
+        });
+
+    });
+
+});
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,61 @@
+
+{% extends 'base.html' %}
+
+{% block title %}My Account | Electronics Gadget{% endblock %}
+
+{% block content %}
+
+<div class="container my-5">
+
+    <h2 class="fw-bold">
+        Welcome, {{ request.user.first_name|default:request.user.username }}!
+    </h2>
+
+    <p class="text-muted">
+        Manage your Electronics Gadget account.
+    </p>
+
+    <div class="row g-4 mt-3">
+
+        <div class="col-md-4">
+            <div class="card p-4 shadow-sm h-100">
+                <h5>My Profile</h5>
+                <p class="text-muted">
+                    View and update your personal information.
+                </p>
+                <a href="{% url 'accounts:profile' %}"
+                   class="btn btn-dark">
+                    Manage Profile
+                </a>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-4 shadow-sm h-100">
+                <h5>My Orders</h5>
+                <p class="text-muted">
+                    Track your purchase history.
+                </p>
+                <button class="btn btn-secondary" disabled>
+                    Coming Soon
+                </button>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-4 shadow-sm h-100">
+                <h5>My Wishlist</h5>
+                <p class="text-muted">
+                    View your saved products.
+                </p>
+                <button class="btn btn-secondary" disabled>
+                    Coming Soon
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

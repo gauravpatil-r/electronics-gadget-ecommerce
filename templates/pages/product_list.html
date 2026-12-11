@@ -1,0 +1,86 @@
+
+{% extends 'base.html' %}
+
+{% block title %}All Products | Electronics Gadget{% endblock %}
+
+{% block content %}
+
+<div class="container my-5">
+
+    <h2 class="fw-bold mb-4">Explore Products</h2>
+
+    <form method="GET" class="row g-3 mb-4">
+
+        <div class="col-md-5">
+            <input type="text"
+                   name="q"
+                   class="form-control"
+                   placeholder="Search products, brands or SKU..."
+                   value="{{ search_query }}">
+        </div>
+
+        <div class="col-md-3">
+            <select name="category" class="form-select">
+                <option value="">All Categories</option>
+
+                {% for category in categories %}
+                    <option value="{{ category.slug }}"
+                        {% if selected_category == category.slug %}
+                            selected
+                        {% endif %}>
+                        {{ category.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <select name="sort" class="form-select">
+                <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>
+                    Newest
+                </option>
+
+                <option value="price_low" {% if sort_by == 'price_low' %}selected{% endif %}>
+                    Price: Low to High
+                </option>
+
+                <option value="price_high" {% if sort_by == 'price_high' %}selected{% endif %}>
+                    Price: High to Low
+                </option>
+
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>
+                    Name: A to Z
+                </option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-warning w-100">
+                Apply Filters
+            </button>
+        </div>
+
+    </form>
+
+    <div class="row g-4">
+
+        {% for product in products %}
+            {% include 'includes/product_card.html' %}
+        {% empty %}
+            <div class="col-12 text-center py-5">
+                <h4>No products found.</h4>
+                <p class="text-muted">
+                    Try a different search or category.
+                </p>
+                <a href="{% url 'catalog:product_list' %}"
+                   class="btn btn-dark">
+                    Clear Filters
+                </a>
+            </div>
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}

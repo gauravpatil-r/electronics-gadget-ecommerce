@@ -1,0 +1,46 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Add Address | Electronics Gadget{% endblock %}
+
+{% block content %}
+
+<div class="container my-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-7">
+
+            <div class="card shadow-sm border-0 p-4">
+
+                <h2 class="fw-bold mb-4">
+                    Add Shipping Address
+                </h2>
+
+                <form method="POST">
+
+                    {% csrf_token %}
+
+                    {{ form.as_p }}
+
+                    <button type="submit"
+                            class="btn btn-warning mt-3">
+                        Save Address
+                    </button>
+
+                    <a href="{% url 'orders:checkout' %}"
+                       class="btn btn-outline-secondary mt-3">
+                        Back to Checkout
+                    </a>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

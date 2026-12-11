@@ -1,0 +1,159 @@
+
+{% extends 'base.html' %}
+
+{% block title %}My Shopping Cart | Electronics Gadget{% endblock %}
+
+{% block content %}
+
+<div class="container my-5">
+
+    <h2 class="fw-bold mb-4">My Shopping Cart</h2>
+
+    <div class="row g-4">
+
+        <div class="col-lg-8">
+
+            {% for entry in cart_items %}
+
+                <div class="card border-0 shadow-sm mb-3 p-3">
+
+                    <div class="row align-items-center g-3">
+
+                        <div class="col-4 col-md-3">
+                            {% with image=entry.item.product.images.all|first %}
+                                {% if image %}
+                                    <img src="{{ image.image.url }}"
+                                         class="cart-product-image"
+                                         alt="{{ entry.item.product.name }}">
+                                {% else %}
+                                    <div class="cart-product-image d-flex align-items-center justify-content-center">
+                                        No Image
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+
+                        <div class="col-8 col-md-4">
+                            <h6 class="fw-bold">
+                                {{ entry.item.product.name }}
+                            </h6>
+
+                            <p class="text-success fw-bold mb-1">
+                                ₹{{ entry.item.product.price }}
+                            </p>
+
+                            <p class="text-muted small mb-0">
+                                SKU: {{ entry.item.product.sku }}
+                            </p>
+                        </div>
+
+                        <div class="col-7 col-md-3">
+
+                            <form method="POST"
+                                  action="{% url 'cart:update_cart_item' entry.item.id %}">
+
+                                {% csrf_token %}
+
+                                <label class="form-label small">
+                                    Quantity
+                                </label>
+
+                                <input type="number"
+                                       name="quantity"
+                                       value="{{ entry.item.quantity }}"
+                                       min="1"
+                                       class="form-control mb-2">
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-dark">
+                                    Update
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                        <div class="col-5 col-md-2 text-end">
+
+                            <p class="fw-bold">
+                                ₹{{ entry.line_total }}
+                            </p>
+
+                            <form method="POST"
+                                  action="{% url 'cart:remove_cart_item' entry.item.id %}">
+
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-danger">
+                                    Remove
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% empty %}
+
+                <div class="card border-0 shadow-sm p-5 text-center">
+
+                    <h4>Your cart is empty!</h4>
+
+                    <p class="text-muted">
+                        Explore our products and add something you like.
+                    </p>
+
+                    <a href="{% url 'catalog:product_list' %}"
+                       class="btn btn-warning">
+                        Continue Shopping
+                    </a>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="col-lg-4">
+
+            <div class="card border-0 shadow-sm p-4">
+
+                <h5 class="fw-bold mb-3">Order Summary</h5>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Subtotal</span>
+                    <strong>₹{{ subtotal }}</strong>
+                </div>
+
+                <hr>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Total</span>
+                    <strong class="text-success">
+                        ₹{{ subtotal }}
+                    </strong>
+                </div>
+
+                <a href="{% url 'orders:checkout' %}"
+                   class="btn btn-warning w-100">
+                    Proceed to Checkout
+                </a>
+
+                <a href="{% url 'catalog:product_list' %}"
+                   class="btn btn-outline-dark w-100 mt-2">
+                    Continue Shopping
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
